@@ -4,6 +4,7 @@ class Task {
   final String course;
   final String deadline;
   final String status;
+  final String? description;
 
   Task({
     required this.id,
@@ -11,6 +12,7 @@ class Task {
     required this.course,
     required this.deadline,
     required this.status,
+    this.description,
   });
 
   factory Task.fromJson(
@@ -22,6 +24,7 @@ class Task {
       course: json['course'],
       deadline: json['deadline'],
       status: json['status'],
+      description: json['description'],
     );
   }
 }

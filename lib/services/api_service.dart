@@ -5,7 +5,7 @@ import '../models/task.dart';
 class ApiService {
 
   static const String baseUrl =
-      'http://192.168.1.8:8000/api/tasks';
+  'http://172.20.10.4:8000/api/tasks';
 
   Future<List<Task>> getTasks() async {
 
@@ -27,49 +27,41 @@ class ApiService {
   }
 
   Future<void> deleteTask(int id) async {
+  final response = await http.delete(
+    Uri.parse('$baseUrl/$id'),
+  );
 
-    final response =
-        await http.delete(
-      Uri.parse('$baseUrl/$id'),
-    );
-
-    if (response.statusCode != 200) {
-
-      throw Exception(
-        'Gagal menghapus tugas',
-      );
-
-    }
+  if (response.statusCode != 200 &&
+      response.statusCode != 204) {
+    throw Exception('Gagal menghapus tugas');
   }
+}
 
   Future<void> updateTask(
-    int id,
-    String title,
-    String course,
-    String deadline,
-  ) async {
+  int id,
+  String title,
+  String course,
+  String deadline,
+  String description,
+  String status,
+) async {
 
-    final response =
-        await http.put(
+  final response = await http.put(
+    Uri.parse('$baseUrl/$id'),
 
-      Uri.parse('$baseUrl/$id'),
+    body: {
+      'title': title,
+      'course': course,
+      'deadline': deadline,
+      'description': description,
+      'status': status,
+    },
+  );
 
-      body: {
-
-        'title': title,
-        'course': course,
-        'deadline': deadline,
-        'status': 'pending',
-
-      },
+  if (response.statusCode != 200) {
+    throw Exception(
+      'Gagal update tugas',
     );
-
-    if (response.statusCode != 200) {
-
-      throw Exception(
-        'Gagal update tugas',
-      );
-
-    }
   }
+}
 }

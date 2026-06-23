@@ -17,27 +17,42 @@ final titleController = TextEditingController();
 final courseController = TextEditingController();
 final deadlineController = TextEditingController();
 final descriptionController = TextEditingController();
+String status = "pending";
 
 Future saveTask() async {
+  try {
+    final response = await http.post(
+      Uri.parse('http://172.20.10.4:8000/api/tasks'),
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: jsonEncode({
+      'title': titleController.text,
+      'course': courseController.text,
+      'deadline': deadlineController.text,
+      'description': descriptionController.text,
+      'status': status,
+      }),
+    );
 
-final response = await http.post(
-  Uri.parse('http://192.168.1.8:8000/api/tasks'),
-  body: {
-    'title': titleController.text,
-    'course': courseController.text,
-    'deadline': deadlineController.text,
-    'description': descriptionController.text,
-  },
-);
+    print("STATUS: ${response.statusCode}");
+    print("BODY: ${response.body}");
 
-if(response.statusCode == 200 ||
-    response.statusCode == 201){
-
-  if(mounted){
-    Navigator.pop(context, true);
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      if (mounted) {
+        Navigator.pop(context, true);
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Gagal simpan: ${response.body}")),
+      );
+    }
+  } catch (e) {
+    print("ERROR: $e");
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Error koneksi: $e")),
+    );
   }
-}
-
 }
 
 InputDecoration fieldStyle(
@@ -130,6 +145,7 @@ return Scaffold(
                 ),
               ),
 
+              
               const SizedBox(height: 15),
 
               TextField(
@@ -204,6 +220,34 @@ return Scaffold(
                 ),
               ),
 
+              const SizedBox(height: 15),
+
+DropdownButtonFormField<String>(
+  value: status,
+  dropdownColor: const Color(0xff1E293B),
+
+  decoration: fieldStyle(
+    "Status",
+    Icons.flag,
+  ),
+
+  items: const [
+    DropdownMenuItem(
+      value: "pending",
+      child: Text("Pending"),
+    ),
+    DropdownMenuItem(
+      value: "selesai",
+      child: Text("Selesai"),
+    ),
+  ],
+
+  onChanged: (value) {
+    setState(() {
+      status = value!;
+    });
+  },
+),
               const SizedBox(height: 25),
 
               SizedBox(

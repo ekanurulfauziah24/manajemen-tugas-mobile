@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/task.dart';
 import '../services/api_service.dart';
 import 'add_task_screen.dart';
 import 'edit_task_screen.dart';
+import 'login_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -12,18 +14,40 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  String nama = "";
   late Future<List<Task>> tasks;
 
   @override
   void initState() {
     super.initState();
     tasks = ApiService().getTasks();
+    loadUser();
+  }
+
+  Future<void> loadUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      nama = prefs.getString('name') ?? 'User';
+    });
   }
 
   void refreshTasks() {
     setState(() {
       tasks = ApiService().getTasks();
     });
+  }
+
+  Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+
+    if (!mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
   }
 
   @override
@@ -33,13 +57,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
       floatingActionButton: FloatingActionButton(
         child: const Icon(Icons.add),
-
         onPressed: () async {
           final result = await Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (_) => const AddTaskScreen(),
-            ),
+            MaterialPageRoute(builder: (_) => const AddTaskScreen()),
           );
 
           if (result == true) {
@@ -55,26 +76,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
           "Manajemen Tugas Kuliah",
           style: TextStyle(color: Colors.white),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.white),
+            onPressed: logout,
+          )
+        ],
       ),
 
       body: FutureBuilder<List<Task>>(
         future: tasks,
         builder: (context, snapshot) {
 
-          if (snapshot.connectionState ==
-              ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
           }
 
           if (snapshot.hasError) {
             return Center(
               child: Text(
                 snapshot.error.toString(),
-                style: const TextStyle(
-                  color: Colors.white,
-                ),
+                style: const TextStyle(color: Colors.white),
               ),
             );
           }
@@ -82,30 +104,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
           final data = snapshot.data ?? [];
 
           final total = data.length;
+          final pending = data.where((e) => e.status == 'pending').length;
+          final selesai = data.where((e) => e.status == 'selesai').length;
 
-          final pending = data
-              .where((e) => e.status == 'pending')
-              .length;
-
-          final selesai = data
-              .where((e) => e.status == 'selesai')
-              .length;
-
-          final progress =
-              total == 0 ? 0.0 : selesai / total;
+          final progress = total == 0 ? 0.0 : selesai / total;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
 
-                const Text(
-                  "Halo Setiyo 👋",
-                  style: TextStyle(
+                Text(
+                  "Halo ${nama.isNotEmpty ? nama : 'User'} 👋",
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
@@ -116,35 +128,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                 Row(
                   children: [
-
-                    Expanded(
-                      child: statCard(
-                        "Total",
-                        total.toString(),
-                        Colors.blue,
-                      ),
-                    ),
-
+                    Expanded(child: statCard("Total", total.toString(), Colors.blue)),
                     const SizedBox(width: 10),
-
-                    Expanded(
-                      child: statCard(
-                        "Pending",
-                        pending.toString(),
-                        Colors.orange,
-                      ),
-                    ),
-
+                    Expanded(child: statCard("Pending", pending.toString(), Colors.orange)),
                     const SizedBox(width: 10),
-
-                    Expanded(
-                      child: statCard(
-                        "Selesai",
-                        selesai.toString(),
-                        Colors.green,
-                      ),
-                    ),
-
+                    Expanded(child: statCard("Selesai", selesai.toString(), Colors.green)),
                   ],
                 ),
 
@@ -152,19 +140,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                 Container(
                   padding: const EdgeInsets.all(16),
-
                   decoration: BoxDecoration(
                     color: Colors.white10,
-                    borderRadius:
-                        BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(20),
                   ),
-
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
-
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-
                       Text(
                         "Progress ${(progress * 100).toInt()}%",
                         style: const TextStyle(
@@ -173,16 +155,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-
                       const SizedBox(height: 10),
-
                       LinearProgressIndicator(
                         value: progress,
                         minHeight: 10,
-                        borderRadius:
-                            BorderRadius.circular(10),
                       ),
-
                     ],
                   ),
                 ),
@@ -201,101 +178,70 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SizedBox(height: 10),
 
                 ...data.map((task) {
-
                   return Card(
                     color: Colors.white10,
-
                     child: ListTile(
+                      onTap: () async {
+                        final result = await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => EditTaskScreen(task: task),
+                          ),
+                        );
 
-  onTap: () async {
-
-    final result =
-        await Navigator.push(
-
-      context,
-
-      MaterialPageRoute(
-        builder: (_) =>
-            EditTaskScreen(
-          task: task,
-        ),
-      ),
-    );
-
-    if(result == true){
-
-      refreshTasks();
-
-    }
-  },
+                        if (result == true) {
+                          refreshTasks();
+                        }
+                      },
 
                       title: Text(
                         task.title,
-                        style: const TextStyle(
-                          color: Colors.white,
-                        ),
+                        style: const TextStyle(color: Colors.white),
                       ),
 
                       subtitle: Text(
                         "${task.course}\n${task.deadline}",
-                        style: const TextStyle(
-                          color: Colors.white70,
-                        ),
+                        style: const TextStyle(color: Colors.white70),
                       ),
 
                       trailing: Row(
-                        mainAxisSize:
-                            MainAxisSize.min,
-
+                        mainAxisSize: MainAxisSize.min,
                         children: [
 
                           Container(
-                            padding:
-                                const EdgeInsets.symmetric(
+                            padding: const EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 6,
                             ),
-
                             decoration: BoxDecoration(
-                              color: task.status ==
-                                      "selesai"
+                              color: task.status == "selesai"
                                   ? Colors.green
                                   : Colors.orange,
-
-                              borderRadius:
-                                  BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(20),
                             ),
-
                             child: Text(
                               task.status,
-                              style: const TextStyle(
-                                color: Colors.white,
-                              ),
+                              style: const TextStyle(color: Colors.white),
                             ),
                           ),
+
+                          const SizedBox(width: 8),
 
                           IconButton(
                             icon: const Icon(
                               Icons.delete,
                               color: Colors.red,
                             ),
-
                             onPressed: () async {
-
-                              await ApiService()
-                                  .deleteTask(task.id);
-
+                              await ApiService().deleteTask(task.id);
                               refreshTasks();
                             },
                           ),
-
                         ],
                       ),
                     ),
                   );
-
                 }).toList(),
-
               ],
             ),
           );
@@ -304,32 +250,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget statCard(
-    String title,
-    String value,
-    Color color,
-  ) {
+  Widget statCard(String title, String value, Color color) {
     return Container(
       padding: const EdgeInsets.all(16),
-
       decoration: BoxDecoration(
         color: color,
-        borderRadius:
-            BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20),
       ),
-
       child: Column(
         children: [
-
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-            ),
-          ),
-
+          Text(title, style: const TextStyle(color: Colors.white)),
           const SizedBox(height: 10),
-
           Text(
             value,
             style: const TextStyle(
@@ -338,7 +269,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               fontWeight: FontWeight.bold,
             ),
           ),
-
         ],
       ),
     );

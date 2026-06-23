@@ -21,6 +21,8 @@ class _EditTaskScreenState
   late TextEditingController title;
   late TextEditingController course;
   late TextEditingController deadline;
+  late TextEditingController description;
+  String status = "pending";
 
   @override
   void initState() {
@@ -37,6 +39,13 @@ class _EditTaskScreenState
     deadline = TextEditingController(
       text: widget.task.deadline,
     );
+
+    description = TextEditingController(
+    text: widget.task.description ?? "",
+    );
+
+    status = widget.task.status;
+
   }
 
   InputDecoration fieldStyle(
@@ -172,12 +181,55 @@ class _EditTaskScreenState
   },
 
   decoration: fieldStyle(
-    "Deadline",
-    Icons.calendar_month,
+  "Deadline",
+  Icons.calendar_month,
+),
+),
+
+const SizedBox(height: 15),
+
+TextField(
+  controller: description,
+  maxLines: 3,
+  style: const TextStyle(
+    color: Colors.white,
+  ),
+  decoration: fieldStyle(
+    "Deskripsi",
+    Icons.description,
   ),
 ),
 
-              const SizedBox(height: 25),
+const SizedBox(height: 15),
+
+DropdownButtonFormField<String>(
+  value: status,
+  dropdownColor: const Color(0xff1E293B),
+
+  decoration: fieldStyle(
+    "Status",
+    Icons.flag,
+  ),
+
+  items: const [
+    DropdownMenuItem(
+      value: "pending",
+      child: Text("Pending"),
+    ),
+    DropdownMenuItem(
+      value: "selesai",
+      child: Text("Selesai"),
+    ),
+  ],
+
+  onChanged: (value) {
+    setState(() {
+      status = value!;
+    });
+  },
+),
+
+const SizedBox(height: 25),
 
               SizedBox(
                 width: double.infinity,
@@ -200,12 +252,13 @@ class _EditTaskScreenState
 
                   onPressed: () async {
 
-                    await ApiService()
-                        .updateTask(
-                      widget.task.id,
-                      title.text,
-                      course.text,
-                      deadline.text,
+                    await ApiService().updateTask(
+                    widget.task.id,
+                    title.text,
+                    course.text,
+                    deadline.text,
+                    description.text,
+                    status,
                     );
 
                     if (mounted) {
